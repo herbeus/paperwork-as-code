@@ -11,6 +11,6 @@ jobs:
       - uses: actions/checkout@v7
       - run: python3 -m unittest
         working-directory: sync
-      - run: for f in bin/* bw-serve/start.sh; do bash -n "$f"; done
+      - run: shellcheck -S warning bin/* bw-serve/start.sh
       - run: bin/setup
       - run: docker compose config -q
