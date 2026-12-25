@@ -24,7 +24,7 @@ flowchart TB
     tika["Tika and Gotenberg<br/>no internet access"]
     sync{{"bin/sync<br/>launchd, hourly"}}
     omni["Omnipacto :8000<br/>with PostgreSQL"]
-    backup{{"bin/backup<br/>launchd, 3:17 am"}}
+    backup{{"bin/backup<br/>launchd, 4:20 am"}}
   end
 
   ntfy["ntfy.sh"]
@@ -73,7 +73,7 @@ flowchart TB
 |---|---|
 | continuously | Paperless imports invoice PDFs from the mailbox, one mail rule per provider |
 | hourly | `bin/sync` matches new invoices to contracts |
-| daily at 3:17 am | `bin/backup` stores everything in S3 and keeps 14 daily, 8 weekly and 24 monthly snapshots |
+| daily at 4:20 am | `bin/backup` stores everything in S3 and keeps 14 daily, 8 weekly and 24 monthly snapshots |
 | as scheduled in BillCollector | fetch invoices from the portals |
 | before deadlines | Omnipacto sends a message through ntfy |
 

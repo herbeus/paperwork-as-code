@@ -24,7 +24,7 @@ flowchart TB
     tika["Tika und Gotenberg<br/>ohne Internet"]
     sync{{"bin/sync<br/>launchd, stündlich"}}
     omni["Omnipacto :8000<br/>mit PostgreSQL"]
-    backup{{"bin/backup<br/>launchd, 3:17 Uhr"}}
+    backup{{"bin/backup<br/>launchd, 4:20 Uhr"}}
   end
 
   ntfy["ntfy.sh"]
@@ -73,7 +73,7 @@ Paperless und Omnipacto sind über `tailscale serve` auch unterwegs erreichbar, 
 |---|---|
 | laufend | Paperless übernimmt Rechnungs-PDFs aus dem Postfach, je Anbieter eine Mail-Regel |
 | stündlich | `bin/sync` ordnet neue Rechnungen den Verträgen zu |
-| täglich 3:17 Uhr | `bin/backup` sichert nach S3. Aufbewahrt werden 14 Tage, 8 Wochen und 24 Monate. |
+| täglich 4:20 Uhr | `bin/backup` sichert nach S3. Aufbewahrt werden 14 Tage, 8 Wochen und 24 Monate. |
 | nach Zeitplan in BillCollector | Rechnungen aus den Portalen holen |
 | vor Fristen | Omnipacto meldet sich über ntfy |
 

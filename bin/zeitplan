@@ -13,4 +13,4 @@ job() { # Name, Skript, Zeitangabe als XML
 }
 [ "${1:-}" = aus ] && AUS=1
 job sync sync '<key>StartInterval</key><integer>3600</integer>'
-job backup backup '<key>StartCalendarInterval</key><dict><key>Hour</key><integer>3</integer><key>Minute</key><integer>17</integer></dict>'
+job backup backup '<key>StartCalendarInterval</key><dict><key>Hour</key><integer>4</integer><key>Minute</key><integer>20</integer></dict>'
