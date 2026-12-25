@@ -1,0 +1,175 @@
+# Alle Ports nur auf 127.0.0.1. Zugriff für Familie und iPhone über "tailscale serve".
+# Datenbanken liegen in benannten Volumes: SQLite und PostgreSQL vertragen
+# die macOS-Ordnerfreigabe der Linux-VM schlecht.
+name: paperwork-as-code
+
+services:
+  redis:
+    image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    restart: unless-stopped
+    volumes: [redis:/data]
+
+  paperless:
+    image: ghcr.io/paperless-ngx/paperless-ngx:3.6.3@sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517
+    restart: unless-stopped
+    depends_on: [redis]
+    ports: ["127.0.0.1:8010:8000"]
+    environment:
+      TZ: ${TZ}
+      PAPERLESS_TIME_ZONE: ${TZ}
+      PAPERLESS_BIND_ADDR: 0.0.0.0
+      PAPERLESS_REDIS: redis://redis:6379
+      PAPERLESS_SECRET_KEY: ${PAPERLESS_SECRET_KEY:?bin/setup zuerst ausführen}
+      PAPERLESS_ADMIN_USER: ${PAPERLESS_ADMIN_USER}
+      PAPERLESS_ADMIN_PASSWORD: ${PAPERLESS_ADMIN_PASSWORD}
+      PAPERLESS_URL: ${PAPERLESS_URL}
+      # "paperless" braucht Omnipacto für den Zugriff im Compose-Netz.
+      PAPERLESS_ALLOWED_HOSTS: localhost,127.0.0.1,paperless
+      PAPERLESS_OCR_LANGUAGE: deu+eng+hun
+      PAPERLESS_OCR_LANGUAGES: hun
+      PAPERLESS_TASK_WORKERS: 2
+      PAPERLESS_FILENAME_FORMAT: "{{ created_year }}/{{ correspondent }}/{{ created }} {{ title }}"
+      # Dateiereignisse kommen aus macOS nicht zuverlässig an, daher abfragen.
+      PAPERLESS_CONSUMER_POLLING_INTERVAL: 30
+      PAPERLESS_CONSUMER_RECURSIVE: "true"
+      # E-Mails (.eml), Word und Excel. Beide Dienste sind nur im internen Netz erreichbar.
+      PAPERLESS_TIKA_ENABLED: 1
+      PAPERLESS_TIKA_ENDPOINT: http://tika:9998
+      PAPERLESS_TIKA_GOTENBERG_ENDPOINT: http://gotenberg:3000
+    networks: [default, dokumente]
+    volumes:
+      - paperless-data:/usr/src/paperless/data
+      - paperless-media:/usr/src/paperless/media
+      - ./daten/eingang:/usr/src/paperless/consume
+      - ./export/paperless:/usr/src/paperless/export
+
+  # Paperless 3.6 unterstützt weder Tika 4 noch Gotenberg 9. Erst anheben, wenn
+  # die Compose-Vorlage von Paperless das vorgibt (Tika 4 ist für 3.7.0 geplant).
+  tika:
+    image: apache/tika:3.3.3.1@sha256:3049611264bb18cf66e6629f59818cad75ea5d46f770c504ae46537949838c67
+    restart: unless-stopped
+    networks: [dokumente]
+
+  gotenberg:
+    image: gotenberg/gotenberg:8.40.0@sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    restart: unless-stopped
+    # Mails dürfen weder Skripte ausführen noch Inhalte wie Zählpixel nachladen.
+    command: ["gotenberg", "--chromium-disable-javascript=true", "--chromium-allow-list=^file:///tmp/.*"]
+    networks: [dokumente]
+
+  omnipacto-db:
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: omnipacto
+      POSTGRES_USER: omnipacto
+      POSTGRES_PASSWORD: ${OMNI_DB_PASSWORD:?bin/setup zuerst ausführen}
+      TZ: ${TZ}
+    volumes: [omnipacto-db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U omnipacto -d omnipacto"]
+      interval: 5s
+      retries: 20
+
+  omnipacto:
+    # Vor 1.0: Vor dem Anheben bin/backup, danach bin/sync von Hand prüfen.
+    image: ghcr.io/maaatze/omnipacto:0.5.7@sha256:b570d7f592bd9956a4c1fd60e65cd2314508498e7e764b25c01fc16262bc49fd
+    restart: unless-stopped
+    depends_on:
+      omnipacto-db: {condition: service_healthy}
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://omnipacto:${OMNI_DB_PASSWORD}@omnipacto-db:5432/omnipacto
+      PUBLIC_URL: ${OMNI_PUBLIC_URL}
+      TZ: ${TZ}
+    volumes: [omnipacto-files:/data/files, omnipacto-sicherungen:/data/sicherungen]
+
+  vaultwarden:
+    profiles: [portale]
+    image: vaultwarden/server:latest@sha256:56a42f2a8c00a9cdc4ba9e4bcbbe752799d2fa602544b380aa487ca1013ff950
+    restart: unless-stopped
+    ports: ["127.0.0.1:8222:80"]
+    environment:
+      DOMAIN: https://localhost:8222
+      # Der Bitwarden-CLI verweigert http, auch lokal. Zertifikat aus bin/setup.
+      ROCKET_TLS: '{certs="/tls/tresor.crt",key="/tls/tresor.key"}'
+      SIGNUPS_ALLOWED: ${VAULT_SIGNUPS:-false}
+      INVITATIONS_ALLOWED: "false"
+    volumes: [vaultwarden:/data, ./secrets/tls:/tls:ro]
+    healthcheck:
+      test: ["CMD", "curl", "-fsSk", "https://localhost:80/alive"]
+      interval: 10s
+      retries: 10
+
+  bw-serve:
+    # Teilt sich das Netz mit Vaultwarden, damit das Zertifikat für "localhost"
+    # passt. Die API hat kein Passwort: Der Port wird NICHT veröffentlicht.
+    profiles: [portale]
+    build: ./bw-serve
+    restart: unless-stopped
+    depends_on:
+      vaultwarden: {condition: service_healthy}
+    network_mode: service:vaultwarden
+    environment:
+      BW_USER: ${VAULT_USER}
+      BW_PASSWORD: ${VAULT_PASSWORD}
+      NODE_EXTRA_CA_CERTS: /tls/tresor.crt
+    volumes: ["./secrets/tls/tresor.crt:/tls/tresor.crt:ro"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get({port:8087,path:'/status'},r=>process.exit(r.statusCode==200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 15s
+      retries: 10
+      start_period: 40s
+
+  bc-rechte:
+    # Benannte Volumes gehören anfangs root, BillCollector läuft als UID 1000.
+    profiles: [portale]
+    image: billcollector:local
+    user: "0:0"
+    command: ["chown", "1000:1000", "/apps/db", "/apps/data", "/apps/browser/profiles"]
+    volumes: [bc-db:/apps/db, bc-data:/apps/data, bc-profiles:/apps/browser/profiles]
+
+  billcollector:
+    profiles: [portale]
+    # Lokal gebaut mit bin/build-billcollector: Das fertige Image gibt es nur für Intel.
+    image: billcollector:local
+    restart: unless-stopped
+    init: true
+    depends_on:
+      bw-serve: {condition: service_healthy}
+      bc-rechte: {condition: service_completed_successfully}
+    command: ["python3", "-m", "billcollector", "serve"]
+    security_opt: ["seccomp=./.build/BillCollector/docker/chromium-seccomp.json"]
+    ports: ["127.0.0.1:8767:8000"]
+    environment:
+      TZ: ${TZ}
+      BC_UI_HOST: 0.0.0.0
+      # Auf ARM findet BillCollector das mitgelieferte Chromium nicht (Ordner chrome-linux-arm64).
+      BC_BROWSER_CHANNEL: ${BC_BROWSER_CHANNEL:-chrome}
+      BW_API_URL: http://vaultwarden:8087
+      BW_API_HOST: 127.0.0.1:8087
+      BC_RECIPE_EXTRA_DIR: /apps/recipes
+    volumes:
+      - ./daten/eingang/portale:/apps/Downloads
+      - ./portale:/apps/recipes
+      - bc-db:/apps/db
+      - bc-data:/apps/data
+      - bc-profiles:/apps/browser/profiles
+
+networks:
+  default:
+  dokumente:
+    # Kein Internetzugang für Tika und Gotenberg.
+    internal: true
+
+volumes:
+  redis:
+  paperless-data:
+  paperless-media:
+  omnipacto-db:
+  omnipacto-files:
+  omnipacto-sicherungen:
+  vaultwarden:
+  bc-db:
+  bc-data:
+  bc-profiles:

@@ -1,0 +1,22 @@
+#!/bin/bash
+# Einmalige Einrichtung: Ordner, Zufallspasswörter, Restic-Schlüssel.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+umask 077
+mkdir -p daten/eingang/portale export/paperless secrets
+if [ ! -f .env ]; then
+  while IFS= read -r z; do
+    case "$z" in *=ERZEUGEN) z="${z%ERZEUGEN}$(openssl rand -hex 24)";; esac
+    printf '%s\n' "$z"
+  done < .env.example > .env
+  echo ".env angelegt"
+fi
+[ -f sync/regeln.json ] || cp sync/regeln.example.json sync/regeln.json
+[ -f secrets/restic-passwort ] || openssl rand -base64 33 > secrets/restic-passwort
+if [ ! -f secrets/tls/tresor.crt ]; then
+  mkdir -p secrets/tls
+  openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj /CN=localhost -addext subjectAltName=DNS:localhost \
+    -keyout secrets/tls/tresor.key -out secrets/tls/tresor.crt 2>/dev/null
+  chmod 755 secrets/tls && chmod 644 secrets/tls/tresor.crt
+fi
+echo "Restic-Schlüssel liegt in secrets/restic-passwort: im Passwortmanager ablegen UND ausdrucken."
