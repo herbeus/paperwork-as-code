@@ -1,0 +1,90 @@
+$schema: "recipe-pw-schema.yaml"
+services:
+- serviceName: "klarmobil"
+  description: "Neueste Klarmobil-Rechnung als PDF. Anmeldung in zwei Schritten, ohne Captcha (Stand 24.12.2026)."
+  steps:
+  - step: 1
+    description: "Dashboard öffnen, ohne Sitzung leitet das Portal zur Anmeldung um."
+    methods:
+    - method: "goto"
+      arguments:
+      - url: "https://www.klarmobil.de/online-service/dashboard"
+  - step: 2
+    description: "Anmelden, falls nötig. Nach zwei Fehlversuchen sperrt BillCollector die Aufgabe."
+    methods:
+    - method: "login"
+      arguments:
+      - success: {role: "link", name: "Alle Rechnungen ansehen"}
+      - max_failures: 2
+      - timeout_ms: 30000
+      - session_timeout_ms: 10000
+    phases:
+    - steps:
+      - step: 21
+        description: "E-Mail-Adresse"
+        methods:
+        - method: "get_by_label"
+          arguments:
+          - text: "E-Mail-Adresse"
+          - exact: true
+        - method: "fill"
+          arguments:
+          - value: "{{USERNAME}}"
+      submit:
+        step: 22
+        description: "Weiter"
+        methods:
+        - method: "locator"
+          arguments:
+          - selector: "button[name='action']:has-text('Weiter'):visible"
+        - method: "click"
+      success: {label: "Passwort", exact: true}
+    - steps:
+      - step: 23
+        description: "Passwort"
+        methods:
+        - method: "get_by_label"
+          arguments:
+          - text: "Passwort"
+          - exact: true
+        - method: "fill"
+          arguments:
+          - value: "{{PASSWORD}}"
+      submit:
+        step: 24
+        description: "Anmelden"
+        methods:
+        - method: "locator"
+          arguments:
+          - selector: "button[name='action']:has-text('Anmelden'):visible"
+        - method: "click"
+      success: {role: "link", name: "Alle Rechnungen ansehen"}
+  - step: 3
+    description: "Rechnungsseite öffnen."
+    methods:
+    - method: "goto"
+      arguments:
+      - url: "https://www.klarmobil.de/online-service/meine-rechnungen"
+  - step: 4
+    description: "Oberste, also neueste Rechnung aufklappen."
+    methods:
+    - method: "get_by_role"
+      arguments:
+      - role: "button"
+      - name: "Rechnungsnr."
+    - method: "first"
+    - method: "click"
+  - step: 5
+    description: "PDF herunterladen."
+    methods:
+    - method: "expect_download"
+    steps:
+    - step: 51
+      description: "PDF"
+      methods:
+      - method: "get_by_text"
+        arguments:
+        - text: "PDF"
+        - exact: true
+      - method: "first"
+      - method: "click"

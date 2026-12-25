@@ -1,0 +1,14 @@
+#!/bin/bash
+# Baut BillCollector für diesen Rechner. Upstream erlaubt nur amd64; nötig sind
+# zwei Änderungen: Architektursperre raus, Chrome-Paket passend zur Architektur.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+REV=ffbbdf3db62727c54b8e6c7d06f47512252ccee7
+D=.build/BillCollector
+[ -d "$D/.git" ] || git clone --quiet https://github.com/s-t-e-f-a-n/BillCollector.git "$D"
+git -C "$D" fetch --quiet origin "$REV" && git -C "$D" checkout --quiet --force "$REV"
+sed -e 's/!= "amd64" \]\]/== "keine" ]]/' \
+    -e 's/google-chrome-stable_current_amd64\.deb/google-chrome-stable_current_${TARGETARCH}.deb/' \
+    "$D/Dockerfile" > "$D/Dockerfile.lokal"
+[ "$(diff "$D/Dockerfile" "$D/Dockerfile.lokal" | grep -c '^>')" = 2 ] || { echo "Patch passt nicht mehr zum Dockerfile"; exit 1; }
+docker build -f "$D/Dockerfile.lokal" --build-arg VERSION="${REV:0:7}-lokal" -t billcollector:local "$D"
