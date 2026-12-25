@@ -134,7 +134,7 @@ The restore probe checks documents and contracts, but not `vaultwarden.tar` and 
 git clone https://github.com/herbeus/paperwork-as-code.git ~/paperwork-as-code && cd ~/paperwork-as-code
 ```
 
-Do not put the folder in `Documents` because of iCloud and macOS folder protection. You need Docker Desktop and restic, plus Tailscale for access on the go.
+Do not put the folder in `Documents` because of iCloud and macOS folder protection. You need Docker Desktop, restic and Python 3, plus Tailscale for access on the go. Only tested on Apple Silicon.
 
 1. `bin/setup`, then `docker compose up -d --wait`.
 2. **Paperless:** log in with the credentials from `.env`, create an API token and set it as `PAPERLESS_TOKEN`.

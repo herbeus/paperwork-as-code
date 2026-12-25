@@ -134,7 +134,7 @@ Die Restore-Probe prüft Dokumente und Verträge, nicht aber `vaultwarden.tar` u
 git clone https://github.com/herbeus/paperwork-as-code.git ~/paperwork-as-code && cd ~/paperwork-as-code
 ```
 
-Der Ordner gehört nach `~/paperwork-as-code`, nicht nach `Documents` (iCloud und Ordnerschutz von macOS). Gebraucht werden Docker Desktop und restic, für den Zugriff von unterwegs auch Tailscale.
+Der Ordner gehört nach `~/paperwork-as-code`, nicht nach `Documents` (iCloud und Ordnerschutz von macOS). Gebraucht werden Docker Desktop, restic und Python 3, für den Zugriff von unterwegs auch Tailscale. Getestet nur auf Apple Silicon.
 
 1. `bin/setup`, dann `docker compose up -d --wait`.
 2. **Paperless:** mit den Zugangsdaten aus `.env` anmelden, API-Token erzeugen und als `PAPERLESS_TOKEN` eintragen.
