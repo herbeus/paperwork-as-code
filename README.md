@@ -147,7 +147,7 @@ Do not put the folder in `Documents` because of iCloud and macOS folder protecti
 
 ## Updates
 
-All images are pinned. Run `bin/backup` before every update and check `bin/sync` manually afterwards. Tika stays on 3 and Gotenberg on 8 until Paperless supports newer versions.
+All images are pinned. Dependabot suggests new versions once a month. Merging only changes the repository: pull and run `docker compose --profile portale up -d --build --wait` to apply them. Run `bin/backup` before every update and check `bin/sync` manually afterwards. Tika stays on 3 and Gotenberg on 8 until Paperless supports newer versions.
 
 ## Limitations
 

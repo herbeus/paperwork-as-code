@@ -1,0 +1,26 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: monthly}
+    commit-message: {prefix: ci}
+
+  - package-ecosystem: docker
+    directory: /bw-serve
+    schedule: {interval: monthly}
+    commit-message: {prefix: build}
+    ignore:
+      - {dependency-name: node, versions: [">=25"]}
+
+  # Ein Merge ändert nur das Repo. Eingespielt wird von Hand, vorher bin/backup.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: {interval: monthly}
+    commit-message: {prefix: build}
+    ignore:
+      # Paperless 3.6 unterstützt weder Tika 4 noch Gotenberg 9.
+      - {dependency-name: apache/tika, versions: [">=4"]}
+      - {dependency-name: gotenberg/gotenberg, versions: [">=9"]}
+      # Neue Hauptversionen brauchen eine Datenmigration.
+      - {dependency-name: postgres, versions: [">=18"]}
+      - {dependency-name: redis, versions: [">=9"]}

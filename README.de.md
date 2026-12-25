@@ -147,7 +147,7 @@ Der Ordner gehört nach `~/paperwork-as-code`, nicht nach `Documents` (iCloud un
 
 ## Updates
 
-Alle Images sind auf feste Versionen gepinnt. Vor jedem Update `bin/backup`, danach `bin/sync` von Hand prüfen. Tika bleibt auf 3 und Gotenberg auf 8, solange Paperless nichts Neueres unterstützt.
+Alle Images sind auf feste Versionen gepinnt. Dependabot schlägt einmal im Monat neue vor. Ein Merge ändert nur das Repo, eingespielt wird mit `git pull` und `docker compose --profile portale up -d --build --wait`. Vor jedem Update `bin/backup`, danach `bin/sync` von Hand prüfen. Tika bleibt auf 3 und Gotenberg auf 8, solange Paperless nichts Neueres unterstützt.
 
 ## Grenzen
 
