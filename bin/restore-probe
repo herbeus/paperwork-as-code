@@ -1,0 +1,24 @@
+#!/bin/bash
+# Restore-Probe: spielt das letzte Backup in ein eigenes, leeres Compose-Projekt
+# zurück und vergleicht die Dokumentzahl. Der laufende Betrieb bleibt unberührt.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+export RESTIC_REPOSITORY="${RESTIC_REPOSITORY:-$(sed -n 's/^RESTIC_REPOSITORY=//p' .env)}" RESTIC_PASSWORD_FILE="$PWD/secrets/restic-passwort"
+# Nur für S3-Ziele: Zugangsdaten des Buckets.
+for n in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_DEFAULT_REGION; do v=$(sed -n "s/^$n=//p" .env | head -1); [ -z "$v" ] || export "$n=$v"; done
+Z="$PWD/.build/restore"; rm -rf "$Z"; mkdir -p "$Z"
+restic restore latest --tag paperwork-as-code --target "$Z"
+Q=$(dirname "$(find "$Z" -name compose.yaml | head -1)"); mkdir -p "$Q/daten/eingang/portale"
+P="docker compose -p paperwork-as-code-probe -f $Q/compose.yaml -f $PWD/compose.probe.yaml --env-file $Q/.env"
+weg() { $P down -v >/dev/null 2>&1 || true; rm -rf "$Z"; }
+trap weg EXIT
+$P up -d --wait paperless omnipacto-db
+$P exec -T paperless document_importer ../export --no-progress-bar
+$P exec -T omnipacto-db pg_restore -U omnipacto -d omnipacto --clean --if-exists < "$Q/export/omnipacto.dump"
+D=$($P exec -T paperless python3 manage.py shell -c 'from documents.models import Document as D; print("ANZAHL", D.objects.count())' | sed -n 's/^ANZAHL //p')
+# Der Export enthält auch den Papierkorb, gezählt werden nur aktive Dokumente.
+M=$(python3 -c 'import json,sys; print(sum(x["model"] == "documents.document" and not x["fields"].get("deleted_at") for x in json.load(open(sys.argv[1]))))' "$Q/export/paperless/manifest.json")
+V=$($P exec -T omnipacto-db psql -U omnipacto -Atc 'select count(*) from contracts')
+echo "Dokumente: $D von $M, Verträge: $V"
+[ "$D" = "$M" ] && [ "$M" -gt 0 ] && echo "Restore-Probe bestanden"

@@ -1,0 +1,30 @@
+#!/bin/bash
+# Erster Lauf: bin/backup --neu
+# Nächtliches Backup: konsistente Exporte, dann verschlüsselt per restic außer Haus.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+wert() { sed -n "s/^$1=//p" .env | head -1; }
+HC=$(wert HC_BACKUP); export RESTIC_REPOSITORY="${RESTIC_REPOSITORY:-$(wert RESTIC_REPOSITORY)}" RESTIC_PASSWORD_FILE=secrets/restic-passwort
+# Nur für S3-Ziele: Zugangsdaten des Buckets.
+for n in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_DEFAULT_REGION; do v=$(sed -n "s/^$n=//p" .env | head -1); [ -z "$v" ] || export "$n=$v"; done
+melden() { [ -z "$HC" ] || curl -fsS -m 10 "$HC$1" >/dev/null || true; }
+fehler() { melden /fail; command -v osascript >/dev/null && osascript -e 'display notification "Backup fehlgeschlagen, siehe logs" with title "paperwork-as-code"' || true; }
+trap fehler ERR
+[ -n "$RESTIC_REPOSITORY" ] || { echo "RESTIC_REPOSITORY fehlt in .env"; false; }
+umask 077
+docker compose exec -T paperless document_exporter ../export --delete --no-progress-bar
+docker compose exec -T omnipacto-db pg_dump -U omnipacto -Fc omnipacto > export/omnipacto.dump
+docker compose exec -T omnipacto tar -C /data -cf - files > export/omnipacto-files.tar
+if [ -n "$(docker compose --profile portale ps -q vaultwarden 2>/dev/null)" ]; then
+  # Läuft über ein kurzes Anhalten, damit die SQLite-Datei konsistent ist.
+  docker compose --profile portale stop bw-serve vaultwarden >/dev/null
+  docker run --rm --volumes-from "$(docker compose --profile portale ps -aq vaultwarden)" redis:8-alpine tar -C /data -cf - . > export/vaultwarden.tar
+  docker compose --profile portale up -d vaultwarden bw-serve >/dev/null
+fi
+[ "${1:-}" != "--neu" ] || restic init
+# Bewusst kein automatisches init: Ein Tippfehler im Ziel soll auffallen.
+restic cat config >/dev/null
+restic backup --tag paperwork-as-code export portale sync/regeln.json .env compose.yaml
+restic forget --tag paperwork-as-code --keep-daily 14 --keep-weekly 8 --keep-monthly 24 --prune
+melden ""

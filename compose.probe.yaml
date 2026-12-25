@@ -1,0 +1,4 @@
+# Nur für bin/restore-probe: keine veröffentlichten Ports.
+services:
+  paperless: {ports: !reset []}
+  omnipacto: {ports: !reset []}
