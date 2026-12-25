@@ -6,6 +6,8 @@ Collects a family's invoices and paperwork, archives it, matches it to contracts
 
 This is a private project without support. If you want to rebuild it, adapt the mail rules, portals and backup target to your own providers. Code comments, tags and log messages are in German, and the invoice parser expects mostly German invoices.
 
+> **Note:** Contracts are managed in [Omnipacto](https://github.com/maaatze/omnipacto), which is not open source. It is free for up to ten contracts. Beyond that you need a one-time license. This project is not affiliated with Omnipacto.
+
 ## Architecture
 
 ```mermaid
@@ -50,10 +52,10 @@ flowchart TB
 
 | Service | Address | Purpose |
 |---|---|---|
-| Paperless-ngx | http://localhost:8010 | archive, OCR, search |
-| Omnipacto | http://localhost:8000 | contracts, deadlines, prices |
-| BillCollector | http://localhost:8767 | fetches invoices from portals |
-| Vaultwarden | https://localhost:8222 | credentials for BillCollector only, self-signed certificate |
+| [Paperless-ngx](https://github.com/paperless-ngx/paperless-ngx) | http://localhost:8010 | archive, OCR, search |
+| [Omnipacto](https://github.com/maaatze/omnipacto) | http://localhost:8000 | contracts, deadlines, prices |
+| [BillCollector](https://github.com/s-t-e-f-a-n/BillCollector) | http://localhost:8767 | fetches invoices from portals |
+| [Vaultwarden](https://github.com/dani-garcia/vaultwarden) | https://localhost:8222 | credentials for BillCollector only, self-signed certificate |
 
 `tailscale serve` makes Paperless and Omnipacto available on the go, on the same ports. BillCollector and Vaultwarden are only reachable on the Mac.
 
@@ -166,4 +168,4 @@ Both also run in GitHub Actions.
 
 ## License
 
-[MIT](LICENSE) for the code in this repository. The services it uses have their own licenses. Omnipacto is free for up to ten contracts and requires a license beyond that.
+[MIT](LICENSE) for the code in this repository. The services it uses have their own licenses, see the note on Omnipacto above.

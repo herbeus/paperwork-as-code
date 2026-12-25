@@ -6,6 +6,8 @@ Sammelt Rechnungen und Unterlagen der Familie ein, archiviert sie, ordnet sie Ve
 
 Ein privates Projekt ohne Support. Wer es nachbaut, passt Mail-Regeln, Portale und Backup-Ziel an die eigenen Anbieter an.
 
+> **Hinweis:** Die Verträge verwaltet [Omnipacto](https://github.com/maaatze/omnipacto), das ist keine Open-Source-Software. Bis zu zehn Verträge sind kostenlos, darüber braucht es eine einmalige Lizenz. Dieses Projekt steht in keiner Verbindung zu Omnipacto.
+
 ## Architektur
 
 ```mermaid
@@ -50,10 +52,10 @@ flowchart TB
 
 | Dienst | Adresse | Zweck |
 |---|---|---|
-| Paperless-ngx | http://localhost:8010 | Archiv, Texterkennung, Suche |
-| Omnipacto | http://localhost:8000 | Verträge, Fristen, Preise |
-| BillCollector | http://localhost:8767 | holt Rechnungen aus Portalen |
-| Vaultwarden | https://localhost:8222 | Zugänge nur für BillCollector, eigenes Zertifikat |
+| [Paperless-ngx](https://github.com/paperless-ngx/paperless-ngx) | http://localhost:8010 | Archiv, Texterkennung, Suche |
+| [Omnipacto](https://github.com/maaatze/omnipacto) | http://localhost:8000 | Verträge, Fristen, Preise |
+| [BillCollector](https://github.com/s-t-e-f-a-n/BillCollector) | http://localhost:8767 | holt Rechnungen aus Portalen |
+| [Vaultwarden](https://github.com/dani-garcia/vaultwarden) | https://localhost:8222 | Zugänge nur für BillCollector, eigenes Zertifikat |
 
 Paperless und Omnipacto sind über `tailscale serve` auch unterwegs erreichbar, auf denselben Ports. BillCollector und Vaultwarden gibt es nur am Mac.
 
@@ -166,4 +168,4 @@ Beides läuft auch in GitHub Actions.
 
 ## Lizenz
 
-[MIT](LICENSE), gilt für den Code in diesem Repo. Die eingebundenen Dienste haben eigene Lizenzen. Omnipacto ist bis zehn Verträge kostenlos, darüber braucht es eine Lizenz.
+[MIT](LICENSE), gilt für den Code in diesem Repo. Die eingebundenen Dienste haben eigene Lizenzen, siehe den Hinweis zu Omnipacto oben.
