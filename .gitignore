@@ -1,0 +1,10 @@
+.env
+secrets/
+daten/
+export/
+.build/
+__pycache__/
+logs/
+.DS_Store
+CLAUDE.local.md
+sync/regeln.json
