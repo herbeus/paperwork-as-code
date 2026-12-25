@@ -1,0 +1,16 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 -m unittest
+        working-directory: sync
+      - run: for f in bin/* bw-serve/start.sh; do bash -n "$f"; done
+      - run: bin/setup
+      - run: docker compose config -q
