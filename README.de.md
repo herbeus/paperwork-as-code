@@ -85,6 +85,7 @@ Der Mac muss dafür wach sein. Am Netzteil schläft er nicht ein (`sudo pmset -c
 - **Sammelrechnung:** Der Beleg hängt an allen Verträgen, deren Vertragsnummer im Text steht. Abschlag und Abrechnung trägt der Sync dann nicht ein. Bei jedem Vertrag Kunden- und Vertragsnummer hinterlegen.
 - **Unklare Rechnung:** Tag `Prüfen`, eingetragen wird nichts. Ohne den Tag versucht es der nächste Lauf erneut.
 - **Ohne Vertrag:** Dokumente mit Tag `Ohne Vertrag` überspringt der Sync.
+- **Lohnabrechnung:** Mit `"lohn": {"vertrag": "<Vertrags-ID>", "arbeitgeber": "<Name>"}` in `sync/regeln.json` hängt der Sync Abrechnungen im DATEV-Aufbau an den Arbeitsvertrag und trägt die Auszahlung des Monats ein. Der letzte Betrag im Vertrag ist der Platzhalter für den nächsten Monat, der Schnitt der letzten zwölf.
 - **Feste Zuordnung:** `"zuordnung": {"<Paperless-ID>": "<Vertrags-ID>"}` in `sync/regeln.json`.
 
 Mehrfache Läufe erzeugen keine Doppelungen.

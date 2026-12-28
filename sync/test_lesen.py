@@ -1,6 +1,6 @@
 import unittest
-from lesen import enthaelt_nummer, lesen
-from sync import eintragen, zuordnen
+from lesen import enthaelt_nummer, lesen, lohn
+from sync import eintragen, folgemonat, lohn_eintragen, zuordnen
 
 T = """Musterstrom GmbH Stromrechnung
 Vertragsnummer: V-TEST-001
@@ -71,6 +71,35 @@ class Lesen(unittest.TestCase):
         self.assertEqual(eintragen(omni, "/h", [{"id": "a"}, {"id": "b"}], dok, r, "x"), ["Beleg"])
         self.assertEqual(rufe, ["/h/documents", "/h/contracts/a/documents", "/h/contracts/b/documents"])
         self.assertEqual(len(eintragen(omni, "/h", [{"id": "a"}], dok, r, "x")), 3)
+
+    # Aufbau wie bei DATEV, Zahlen erfunden. Die erste Seite kann leer sein.
+    LOHN = ("Abrechnung der Brutto/Netto-Bezüge für Dezember 2026 18.01.2027 Blatt: 1\nAuszahlungsbetrag\nKonto\n"
+            "Abrechnung der Brutto/Netto-Bezüge für Dezember 2026 18.01.2027 Blatt: 1\nVerdienstbescheinigung 1.500,00\n"
+            "Bank Musterbank Gesamtkosten Auszahlungsbetrag\nKonto DE00 0000 0000 0000 0000 00 1.00000 2.00000 1.300,00\n")
+
+    def test_lohn(self):
+        self.assertEqual(lohn(self.LOHN), {"monat": "2026-12-01", "auszahlung": 130000})
+        self.assertIsNone(lohn(T))
+        self.assertIsNone(lohn(self.LOHN + "9001 Bereits bezahlt 100,00-")["auszahlung"])
+        self.assertIsNone(lohn(self.LOHN + self.LOHN.replace("1.300,00", "1.400,00"))["auszahlung"])
+        self.assertIsNone(lohn(self.LOHN + self.LOHN.replace("Dezember", "November"))["monat"])
+
+    def test_lohn_eintragen(self):
+        def probe(monat, ende=None):
+            rufe = []
+            v = {"end_date": ende, "price_terms": [{"id": 2, "valid_from": "2026-12-01", "amount_cents": 999, "interval": "monthly"},
+                                                   {"id": 1, "valid_from": "2026-11-01", "amount_cents": 1000, "interval": "monthly"}]}
+            omni = lambda art, pfad, daten=None, erlaubt=(): v if art == "GET" else rufe.append((art, pfad, daten)) or {"id": "d"}
+            was, grund = lohn_eintragen(omni, "/h", "a", {"id": 1, "title": "x", "created": "2027-01-18"}, {"monat": monat, "auszahlung": 2000})
+            return was, grund, [(a, d["valid_from"], d["amount_cents"]) for a, p, d in rufe if "price-terms" in p]
+        self.assertEqual(probe("2026-12-01")[2], [("PUT", "2027-01-01", 1500), ("POST", "2026-12-01", 2000)])
+        self.assertEqual(probe("2026-12-01", "2026-12-31")[2], [("PUT", "2026-12-01", 2000)])
+        for falsch in ("2026-11-01", "2027-01-01", None):
+            was, grund, rufe = probe(falsch)
+            self.assertEqual((was, rufe), (None, []))
+            self.assertTrue(grund)
+        self.assertEqual([folgemonat(x) for x in ("2026-11-01", "2026-12-01")], ["2026-12-01", "2027-01-01"])
+
 
 if __name__ == "__main__":
     unittest.main()

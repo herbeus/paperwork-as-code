@@ -85,6 +85,7 @@ The Mac has to be awake for this. On power it does not go to sleep with `sudo pm
 - **Invoice for several contracts:** the receipt is attached to every contract whose number appears in the text. Instalments and statements are not entered in that case. Store both customer and contract number with each contract.
 - **Unclear:** tag `Prüfen` (review), nothing is entered. Remove the tag and the next run tries again.
 - **No contract:** documents tagged `Ohne Vertrag` are skipped.
+- **Payslip:** With `"lohn": {"vertrag": "<contract ID>", "arbeitgeber": "<name>"}` in `sync/regeln.json`, the sync attaches payslips in DATEV layout to the employment contract and enters that month's payout. The last amount in the contract is the placeholder for the next month, the average of the last twelve.
 - **Fixed match:** `"zuordnung": {"<Paperless ID>": "<contract ID>"}` in `sync/regeln.json`.
 
 Running it repeatedly does not create duplicates.

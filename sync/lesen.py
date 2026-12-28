@@ -37,6 +37,22 @@ def enthaelt_nummer(text, nummer):
     return re.search(r"(?<![A-Z0-9])" + r"[\s./-]*".join(z) + r"(?![A-Z0-9])", text.upper()) is not None
 
 
+MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]
+
+
+def lohn(text):
+    """Lohnabrechnung im DATEV-Aufbau: Monat und Auszahlung in Cent. None, wenn es keine ist."""
+    t = re.sub(r"[ \t\u00a0]+", " ", text)
+    monate = set(re.findall(r"Abrechnung der Brutto/Netto-Bezüge für (" + "|".join(MONATE) + r") (\d{4})", t))
+    if not monate:
+        return None
+    m, j = monate.pop() if len(monate) == 1 else (None, None)
+    # Nach einem Vorschuss ("Bereits bezahlt") ist die Auszahlung nur ein Teil des Monats.
+    teil = re.search(r"Bereits bezahlt", t, re.I)
+    return {"monat": m and f"{j}-{MONATE.index(m) + 1:02d}-01",
+            "auszahlung": None if teil else _einer(r"Auszahlungsbetrag\s*\n\s*Konto [^\n]*? " + GELD + r"(?= *(?:\n|$))", t, cent)}
+
+
 def lesen(text):
     t = re.sub(r"[ \t\u00a0]+", " ", text)
     w = r"[^\d\n-]{0,40}"
