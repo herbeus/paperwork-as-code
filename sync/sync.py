@@ -190,7 +190,7 @@ def lauf(e):
             continue
         was = eintragen(omni, H, treffer, dok, r, dok["title"])
         setzen(dok, tags[FERTIG], werte={"Rechnungsnummer": r["rechnungsnummer"],
-                                       "Rechnungsbetrag": f"EUR{r['betrag']/100:.2f}"})
+                                       "Rechnungsbetrag": f"{r['waehrung']}{r['betrag']/100:.2f}"})
         zahl["zugeordnet"] += 1
         print(f"OK      #{dok['id']} {dok['title']} -> {' + '.join(v['title'] for v in treffer)}: {', '.join(was)}")
 
