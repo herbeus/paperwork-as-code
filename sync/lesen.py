@@ -37,6 +37,14 @@ def enthaelt_nummer(text, nummer):
     return re.search(r"(?<![A-Z0-9])" + r"[\s./-]*".join(z) + r"(?![A-Z0-9])", text.upper()) is not None
 
 
+def usd_quittung(text):
+    """Betrag in Cent einer bezahlten Quittung in US-Dollar, z. B. "Total $4.00 USD". Sonst None."""
+    if not re.search(r"\bTransaction ID\b", text):
+        return None
+    return _einer(r"(?<![^\n])Total:? \$ ?(\d{1,3}(?:,\d{3})+\.\d{2}|\d+\.\d{2}) USD", re.sub(r"[ \t\u00a0]+", " ", text),
+                  lambda s: int(re.sub(r"\D", "", s)))
+
+
 MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]
 
 
@@ -65,8 +73,9 @@ def lesen(text):
     abschlag = {(tag(a), cent(b)) for a, b in abschlag}
     kwh = _einer(r"(?:Gesamtverbrauch|Verbrauch)[^\d\n]{0,25}(\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)? ?kWh", t,
                  lambda s: int(s.replace(".", "")))
-    return {
-        "ist_rechnung": re.search(r"rechnung|\binvoice\b", t, re.I) is not None,
+    usd = usd_quittung(t)
+    d = {
+        "ist_rechnung": usd is not None or re.search(r"rechnung|\binvoice\b", t, re.I) is not None,
         "rechnungsnummer": _einer([r"Rechnungs(?:nummer|-?Nr\.?)\s*:?\s*((?=[A-Z/-]*\d)[A-Z0-9][A-Z0-9/-]{3,})",
                                    r"(?:Belegnummer|Invoice number) ?:? ?((?=[A-Z/-]*\d)[A-Z0-9][A-Z0-9/-]{3,})",
                                    r"Vodafone-Rechnung (\d{8,})"], t, str.upper),
@@ -80,4 +89,8 @@ def lesen(text):
                              lambda s: abs(cent(s))),
         "von": zeitraum[0], "bis": zeitraum[1], "kwh": kwh,
         "abschlag": abschlag.pop() if len(abschlag) == 1 else None,
+        "waehrung": "EUR",
     }
+    if d["betrag"] is None and usd is not None:
+        d.update(betrag=usd, waehrung="USD")
+    return d

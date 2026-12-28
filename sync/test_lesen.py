@@ -100,6 +100,18 @@ class Lesen(unittest.TestCase):
             self.assertTrue(grund)
         self.assertEqual([folgemonat(x) for x in ("2026-11-01", "2026-12-01")], ["2026-12-01", "2027-01-01"])
 
+class UsdQuittung(unittest.TestCase):
+    TEXT = "Thanks for your purchase!\nTransaction ID ABC123\n$1,204.00 USD\nPlan - month\nTotal $1,204.00 USD*\n"
+
+    def test_betrag_in_dollar(self):
+        r = lesen(self.TEXT)
+        self.assertEqual((r["ist_rechnung"], r["betrag"], r["waehrung"]), (True, 120400, "USD"))
+
+    def test_ohne_zahlung_oder_eindeutigen_betrag(self):
+        for t in (self.TEXT.replace("Transaction ID", "Offer"), self.TEXT + "Total $5.00 USD\n"):
+            r = lesen(t)
+            self.assertEqual((r["ist_rechnung"], r["betrag"], r["waehrung"]), (False, None, "EUR"))
+
 
 if __name__ == "__main__":
     unittest.main()
